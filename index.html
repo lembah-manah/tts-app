@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Swara — Pengucap Teks Indonesia & Jawa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#12141c;
+    --ink-2:#1a1d29;
+    --paper:#f3ede1;
+    --gold:#c99a4a;
+    --gold-soft:#8a6d3a;
+    --teal:#4d8f83;
+    --line:rgba(243,237,225,0.12);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--ink);
+    color:var(--paper);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    position:relative;
+    overflow-x:hidden;
+  }
+  /* Aksara Jawa watermark field */
+  .aksara-field{
+    position:fixed; inset:0;
+    font-size:15vw;
+    line-height:1;
+    color:rgba(201,154,74,0.035);
+    display:flex; flex-wrap:wrap; align-items:center;
+    pointer-events:none;
+    user-select:none;
+    z-index:0;
+    letter-spacing:0.1em;
+    font-weight:700;
+  }
+  .wrap{
+    position:relative; z-index:1;
+    max-width:760px;
+    margin:0 auto;
+    padding:2.5rem 1.25rem 4rem;
+  }
+  header{margin-bottom:2.25rem;}
+  .eyebrow{
+    font-family:'JetBrains Mono',monospace;
+    font-size:0.72rem;
+    letter-spacing:0.18em;
+    text-transform:uppercase;
+    color:var(--gold);
+    display:flex; align-items:center; gap:0.6rem;
+    margin-bottom:0.9rem;
+  }
+  .eyebrow::before{
+    content:"";
+    width:22px; height:1px;
+    background:var(--gold);
+    display:inline-block;
+  }
+  h1{
+    font-family:'Fraunces',serif;
+    font-weight:600;
+    font-size:clamp(2rem,5vw,2.9rem);
+    line-height:1.05;
+    margin:0 0 0.6rem;
+    letter-spacing:-0.01em;
+  }
+  h1 em{
+    font-style:italic;
+    color:var(--gold);
+    font-weight:400;
+  }
+  .sub{
+    color:rgba(243,237,225,0.62);
+    font-size:0.98rem;
+    line-height:1.55;
+    max-width:52ch;
+  }
+  .card{
+    background:var(--ink-2);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:1.5rem;
+    margin-bottom:1.25rem;
+  }
+  label{
+    display:block;
+    font-family:'JetBrains Mono',monospace;
+    font-size:0.68rem;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    color:rgba(243,237,225,0.5);
+    margin-bottom:0.55rem;
+  }
+  textarea{
+    width:100%;
+    background:var(--ink);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:0.9rem 1rem;
+    color:var(--paper);
+    font-family:'Inter',sans-serif;
+    font-size:0.98rem;
+    line-height:1.5;
+    resize:vertical;
+    min-height:130px;
+  }
+  textarea:focus, select:focus, input:focus, button:focus-visible{
+    outline:2px solid var(--gold);
+    outline-offset:1px;
+  }
+  .charcount{
+    font-family:'JetBrains Mono',monospace;
+    font-size:0.72rem;
+    color:rgba(243,237,225,0.4);
+    text-align:right;
+    margin-top:0.5rem;
+  }
+  .grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:1.1rem;
+  }
+  @media(max-width:520px){ .grid{grid-template-columns:1fr;} }
+  select{
+    width:100%;
+    background:var(--ink);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:0.65rem 0.8rem;
+    color:var(--paper);
+    font-size:0.92rem;
+    appearance:none;
+    -webkit-appearance:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23c99a4a'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;
+    background-position:right 0.9rem center;
+  }
+  .voice-note{
+    font-size:0.78rem;
+    color:rgba(201,154,74,0.85);
+    margin-top:0.5rem;
+    line-height:1.4;
+  }
+  input[type=range]{
+    width:100%;
+    accent-color:var(--gold);
+    height:4px;
+  }
+  .tempo-row{ display:flex; justify-content:space-between; align-items:baseline;}
+  .tempo-row span.val{
+    font-family:'JetBrains Mono',monospace;
+    color:var(--gold);
+    font-size:0.85rem;
+  }
+  .actions{
+    display:flex; gap:0.7rem; flex-wrap:wrap;
+    margin-top:0.3rem;
+  }
+  button{
+    font-family:'Inter',sans-serif;
+    font-weight:600;
+    font-size:0.92rem;
+    border-radius:10px;
+    border:none;
+    padding:0.85rem 1.3rem;
+    cursor:pointer;
+    transition:transform 0.12s ease, opacity 0.12s ease;
+    display:inline-flex; align-items:center; gap:0.5rem;
+  }
+  button:active{ transform:scale(0.98); }
+  button:disabled{ opacity:0.4; cursor:not-allowed; }
+  .btn-primary{
+    background:var(--gold);
+    color:var(--ink);
+    flex:1;
+    justify-content:center;
+  }
+  .btn-primary:hover:not(:disabled){ background:#dcae62; }
+  .btn-ghost{
+    background:transparent;
+    color:var(--paper);
+    border:1px solid var(--line);
+  }
+  .btn-ghost:hover:not(:disabled){ border-color:var(--gold); color:var(--gold); }
+
+  /* Waveform */
+  .stage{
+    display:flex; align-items:center; justify-content:center;
+    height:64px;
+    gap:3px;
+    margin:1.1rem 0 0.3rem;
+  }
+  .bar{
+    width:4px;
+    background:var(--teal);
+    border-radius:2px;
+    height:6px;
+    transition:height 0.09s ease;
+  }
+  .status-line{
+    font-family:'JetBrains Mono',monospace;
+    font-size:0.75rem;
+    color:rgba(243,237,225,0.5);
+    text-align:center;
+    min-height:1.2em;
+  }
+  .progress-outer{
+    height:3px; background:var(--line); border-radius:2px; overflow:hidden; margin-top:0.9rem;
+  }
+  .progress-inner{
+    height:100%; width:0%; background:var(--gold); transition:width 0.15s linear;
+  }
+
+  .rec-card{
+    border-color:rgba(77,143,131,0.35);
+  }
+  .rec-head{
+    display:flex; align-items:baseline; justify-content:space-between; gap:1rem; margin-bottom:0.4rem;
+  }
+  .rec-head h3{
+    font-family:'Fraunces',serif; font-weight:600; font-size:1.05rem; margin:0; color:var(--paper);
+  }
+  .badge{
+    font-family:'JetBrains Mono',monospace;
+    font-size:0.62rem;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:var(--teal);
+    border:1px solid rgba(77,143,131,0.4);
+    padding:0.2rem 0.5rem;
+    border-radius:999px;
+  }
+  .rec-desc{
+    font-size:0.85rem;
+    color:rgba(243,237,225,0.55);
+    line-height:1.55;
+    margin-bottom:1rem;
+  }
+  .rec-desc code{
+    font-family:'JetBrains Mono',monospace;
+    background:rgba(243,237,225,0.08);
+    padding:0.1rem 0.35rem;
+    border-radius:4px;
+    font-size:0.8em;
+  }
+  .rec-download{
+    display:none;
+    margin-top:0.9rem;
+    align-items:center;
+    gap:0.8rem;
+    background:var(--ink);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:0.8rem 1rem;
+  }
+  .rec-download audio{ flex:1; height:32px; }
+  .rec-download a{
+    font-family:'JetBrains Mono',monospace;
+    font-size:0.78rem;
+    color:var(--gold);
+    text-decoration:none;
+    border:1px solid var(--gold);
+    padding:0.45rem 0.7rem;
+    border-radius:8px;
+    white-space:nowrap;
+  }
+  .rec-download a:hover{ background:var(--gold); color:var(--ink); }
+  footer{
+    text-align:center;
+    font-size:0.75rem;
+    color:rgba(243,237,225,0.32);
+    margin-top:2rem;
+    font-family:'JetBrains Mono',monospace;
+  }
+  .sr-only{
+    position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0);
+  }
+  @media (prefers-reduced-motion: reduce){
+    .bar, .progress-inner, button{ transition:none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="aksara-field" id="aksaraField" aria-hidden="true"></div>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Sintesis Suara · Web Speech API</div>
+    <h1>Swara — ucapkan teksmu <em>dalam Basa</em></h1>
+    <p class="sub">Ubah naskah jadi suara langsung dari peramban, dalam Bahasa Indonesia atau Jawa (bila perangkatmu punya suaranya). Tanpa server, tanpa batas karakter buatan.</p>
+  </header>
+
+  <!-- INPUT -->
+  <div class="card">
+    <label for="narrativeInput">Naskah</label>
+    <textarea id="narrativeInput" placeholder="Sugeng rawuh… atau tulis narasi apa pun di sini."></textarea>
+    <div class="charcount"><span id="charCount">0</span> karakter · akan dibaca dalam <span id="chunkCount">0</span> potongan kalimat</div>
+  </div>
+
+  <!-- CONTROLS -->
+  <div class="card">
+    <div class="grid">
+      <div>
+        <label for="langSelect">Bahasa</label>
+        <select id="langSelect">
+          <option value="id">Bahasa Indonesia</option>
+          <option value="jv">Bahasa Jawa</option>
+        </select>
+      </div>
+      <div>
+        <label for="voiceSelect">Suara Tersedia</label>
+        <select id="voiceSelect"></select>
+      </div>
+      <div>
+        <label for="vibeSelect">Vibe</label>
+        <select id="vibeSelect">
+          <option value="netral">Netral</option>
+          <option value="ceria">Ceria</option>
+          <option value="sedih">Sedih</option>
+          <option value="puitis">Puitis</option>
+          <option value="berwibawa">Berwibawa</option>
+          <option value="seram">Seram</option>
+        </select>
+      </div>
+      <div>
+        <div class="tempo-row"><label for="tempoInput" style="margin-bottom:0;">Tempo</label><span class="val" id="tempoVal">1.0×</span></div>
+        <input type="range" id="tempoInput" min="0.5" max="1.8" step="0.1" value="1.0">
+      </div>
+    </div>
+    <div class="voice-note" id="voiceNote"></div>
+  </div>
+
+  <!-- PLAYBACK -->
+  <div class="card">
+    <div class="actions">
+      <button class="btn-primary" id="playBtn">▶ Ucapkan</button>
+      <button class="btn-ghost" id="pauseBtn" disabled>⏸ Jeda</button>
+      <button class="btn-ghost" id="stopBtn" disabled>⏹ Berhenti</button>
+    </div>
+    <div class="stage" id="stage" aria-hidden="true"></div>
+    <div class="status-line" id="statusLine">Siap mengucapkan.</div>
+    <div class="progress-outer"><div class="progress-inner" id="progressInner"></div></div>
+  </div>
+
+  <!-- RECORDING (real, experimental) -->
+  <div class="card rec-card">
+    <div class="rec-head">
+      <h3>Rekam jadi file audio</h3>
+      <span class="badge">Eksperimental</span>
+    </div>
+    <p class="rec-desc">
+      Peramban tidak bisa mengubah suara sintesis langsung jadi file. Cara nyata satu-satunya: rekam audio tab ini saat teks diucapkan. Klik tombol di bawah, lalu pada jendela izin pilih <code>Tab ini</code> dan aktifkan <code>Bagikan audio tab</code>. Hanya berfungsi di Chrome/Edge versi desktop.
+    </p>
+    <div class="actions">
+      <button class="btn-ghost" id="recordBtn">● Rekam &amp; Ucapkan</button>
+    </div>
+    <div class="rec-download" id="recDownload">
+      <audio id="recPlayer" controls></audio>
+      <a id="recLink" download="swara-rekaman.webm">Unduh</a>
+    </div>
+    <div class="status-line" id="recStatus" style="margin-top:0.6rem;"></div>
+  </div>
+
+  <footer>dibangun dengan Web Speech API — kualitas &amp; ketersediaan suara Jawa bergantung pada perangkatmu</footer>
+</div>
+
+<script>
+// ---------- Aksara Jawa watermark ----------
+(function(){
+  const chars = "ꦲꦤꦕꦫꦏꦢꦠꦱꦮꦭꦥꦝꦗꦪꦚꦩꦒꦧꦛꦔ";
+  const field = document.getElementById('aksaraField');
+  let html = "";
+  for(let i=0;i<40;i++){ html += chars[Math.floor(Math.random()*chars.length)] + " "; }
+  field.textContent = html;
+})();
+
+// ---------- State ----------
+const narrativeInput = document.getElementById('narrativeInput');
+const charCount = document.getElementById('charCount');
+const chunkCount = document.getElementById('chunkCount');
+const langSelect = document.getElementById('langSelect');
+const voiceSelect = document.getElementById('voiceSelect');
+const vibeSelect = document.getElementById('vibeSelect');
+const tempoInput = document.getElementById('tempoInput');
+const tempoVal = document.getElementById('tempoVal');
+const voiceNote = document.getElementById('voiceNote');
+const playBtn = document.getElementById('playBtn');
+const pauseBtn = document.getElementById('pauseBtn');
+const stopBtn = document.getElementById('stopBtn');
+const statusLine = document.getElementById('statusLine');
+const stage = document.getElementById('stage');
+const progressInner = document.getElementById('progressInner');
+const recordBtn = document.getElementById('recordBtn');
+const recStatus = document.getElementById('recStatus');
+const recDownload = document.getElementById('recDownload');
+const recPlayer = document.getElementById('recPlayer');
+const recLink = document.getElementById('recLink');
+
+let allVoices = [];
+let chunks = [];
+let chunkIndex = 0;
+let totalChars = 1;
+let charsSpoken = 0;
+let isPaused = false;
+let waveformTimer = null;
+let mediaRecorder = null;
+let recordedChunks = [];
+
+// build waveform bars
+const BAR_COUNT = 40;
+for(let i=0;i<BAR_COUNT;i++){
+  const b = document.createElement('div');
+  b.className = 'bar';
+  stage.appendChild(b);
+}
+const bars = stage.querySelectorAll('.bar');
+
+function animateWaveform(active){
+  if(waveformTimer) clearInterval(waveformTimer);
+  if(!active){
+    bars.forEach(b => b.style.height = '6px');
+    return;
+  }
+  waveformTimer = setInterval(() => {
+    bars.forEach(b => {
+      const h = 6 + Math.random()*46;
+      b.style.height = h + 'px';
+    });
+  }, 90);
+}
+
+// ---------- Voice loading ----------
+function refreshVoices(){
+  allVoices = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
+  populateVoiceSelect();
+}
+function populateVoiceSelect(){
+  const langPrefix = langSelect.value; // 'id' or 'jv'
+  voiceSelect.innerHTML = '';
+  let matches = allVoices.filter(v => v.lang && v.lang.toLowerCase().startsWith(langPrefix));
+
+  if(matches.length === 0 && langPrefix === 'jv'){
+    // Javanese voices are essentially never present on consumer devices.
+    matches = allVoices.filter(v => v.lang && v.lang.toLowerCase().startsWith('id'));
+    voiceNote.textContent = matches.length
+      ? 'Suara Jawa native jarang tersedia di perangkat konsumen — memakai suara Indonesia terdekat sebagai gantinya. Logat Jawa asli tidak dijamin.'
+      : 'Tidak ditemukan suara Indonesia maupun Jawa di perangkat ini. Coba perangkat/peramban lain (Chrome desktop biasanya paling lengkap).';
+  } else if(matches.length === 0){
+    voiceNote.textContent = 'Tidak ditemukan suara Bahasa Indonesia di peramban ini. Coba Chrome versi desktop.';
+  } else {
+    voiceNote.textContent = `${matches.length} suara ditemukan untuk pilihan ini.`;
+  }
+
+  if(matches.length === 0 && allVoices.length > 0){
+    matches = allVoices; // last resort: let user pick anything
+  }
+
+  matches.forEach(v => {
+    const opt = document.createElement('option');
+    opt.value = v.name;
+    opt.textContent = `${v.name} (${v.lang})`;
+    voiceSelect.appendChild(opt);
+  });
+}
+if('speechSynthesis' in window){
+  refreshVoices();
+  window.speechSynthesis.onvoiceschanged = refreshVoices;
+} else {
+  voiceNote.textContent = 'Peramban ini tidak mendukung Web Speech API. Coba buka di Chrome, Edge, atau Safari terbaru.';
+  playBtn.disabled = true;
+}
+langSelect.addEventListener('change', populateVoiceSelect);
+
+// ---------- Text chunking ----------
+function splitIntoChunks(text){
+  const sentences = text.match(/[^.!?…]+[.!?…]*/g) || [text];
+  const out = [];
+  let buf = '';
+  sentences.forEach(s => {
+    if((buf + s).length > 180 && buf.length > 0){
+      out.push(buf.trim());
+      buf = s;
+    } else {
+      buf += s;
+    }
+  });
+  if(buf.trim()) out.push(buf.trim());
+  return out.filter(c => c.length > 0);
+}
+
+narrativeInput.addEventListener('input', () => {
+  const text = narrativeInput.value;
+  charCount.textContent = text.length;
+  chunkCount.textContent = text.trim() ? splitIntoChunks(text).length : 0;
+});
+
+tempoInput.addEventListener('input', () => {
+  tempoVal.textContent = parseFloat(tempoInput.value).toFixed(1) + '×';
+});
+
+function pitchForVibe(vibe){
+  switch(vibe){
+    case 'ceria': return 1.25;
+    case 'sedih': return 0.82;
+    case 'berwibawa': return 0.88;
+    case 'seram': return 0.65;
+    case 'puitis': return 1.05;
+    default: return 1.0;
+  }
+}
+
+// ---------- Speaking engine ----------
+function buildUtterance(text){
+  const u = new SpeechSynthesisUtterance(text);
+  const chosenName = voiceSelect.value;
+  const voice = allVoices.find(v => v.name === chosenName);
+  if(voice) u.voice = voice;
+  u.lang = voice ? voice.lang : (langSelect.value === 'jv' ? 'jv-ID' : 'id-ID');
+  u.rate = parseFloat(tempoInput.value);
+  u.pitch = pitchForVibe(vibeSelect.value);
+  return u;
+}
+
+function speakChunk(){
+  if(chunkIndex >= chunks.length){
+    finishSpeaking();
+    return;
+  }
+  const text = chunks[chunkIndex];
+  const u = buildUtterance(text);
+  u.onend = () => {
+    charsSpoken += text.length;
+    updateProgress();
+    chunkIndex++;
+    speakChunk();
+  };
+  u.onerror = () => {
+    chunkIndex++;
+    speakChunk();
+  };
+  window.speechSynthesis.speak(u);
+  statusLine.textContent = `Mengucapkan potongan ${chunkIndex+1} dari ${chunks.length}…`;
+}
+
+function updateProgress(){
+  const pct = Math.min(100, Math.round((charsSpoken / totalChars) * 100));
+  progressInner.style.width = pct + '%';
+}
+
+function finishSpeaking(){
+  animateWaveform(false);
+  playBtn.disabled = false;
+  pauseBtn.disabled = true;
+  stopBtn.disabled = true;
+  statusLine.textContent = 'Selesai.';
+  progressInner.style.width = '100%';
+  if(mediaRecorder && mediaRecorder.state === 'recording'){
+    mediaRecorder.stop();
+  }
+}
+
+function startSpeaking(){
+  const text = narrativeInput.value.trim();
+  if(!text){
+    statusLine.textContent = 'Tulis naskah dulu sebelum diucapkan.';
+    return;
+  }
+  if(!('speechSynthesis' in window)){
+    statusLine.textContent = 'Peramban ini tidak mendukung sintesis suara.';
+    return;
+  }
+  window.speechSynthesis.cancel();
+  chunks = splitIntoChunks(text);
+  chunkIndex = 0;
+  charsSpoken = 0;
+  totalChars = text.length || 1;
+  progressInner.style.width = '0%';
+  playBtn.disabled = true;
+  pauseBtn.disabled = false;
+  stopBtn.disabled = false;
+  animateWaveform(true);
+  speakChunk();
+}
+
+playBtn.addEventListener('click', startSpeaking);
+
+pauseBtn.addEventListener('click', () => {
+  if(!window.speechSynthesis) return;
+  if(!isPaused){
+    window.speechSynthesis.pause();
+    isPaused = true;
+    pauseBtn.textContent = '▶ Lanjut';
+    animateWaveform(false);
+    statusLine.textContent = 'Dijeda.';
+  } else {
+    window.speechSynthesis.resume();
+    isPaused = false;
+    pauseBtn.textContent = '⏸ Jeda';
+    animateWaveform(true);
+  }
+});
+
+stopBtn.addEventListener('click', () => {
+  window.speechSynthesis.cancel();
+  chunkIndex = chunks.length;
+  finishSpeaking();
+  statusLine.textContent = 'Dihentikan.';
+});
+
+// ---------- Real recording via tab-audio capture ----------
+recordBtn.addEventListener('click', async () => {
+  const text = narrativeInput.value.trim();
+  if(!text){
+    recStatus.textContent = 'Tulis naskah dulu sebelum merekam.';
+    return;
+  }
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia){
+    recStatus.textContent = 'Perekaman tidak didukung di peramban/perangkat ini.';
+    return;
+  }
+  try{
+    recStatus.textContent = 'Menunggu izin — pilih "Tab ini" dan centang "Bagikan audio tab".';
+    const stream = await navigator.mediaDevices.getDisplayMedia({ video:true, audio:true });
+    const audioTracks = stream.getAudioTracks();
+    if(audioTracks.length === 0){
+      recStatus.textContent = 'Tidak ada audio yang dibagikan. Ulangi dan aktifkan opsi "Bagikan audio tab".';
+      stream.getTracks().forEach(t => t.stop());
+      return;
+    }
+    const audioStream = new MediaStream(audioTracks);
+    recordedChunks = [];
+    mediaRecorder = new MediaRecorder(audioStream);
+    mediaRecorder.ondataavailable = e => { if(e.data.size > 0) recordedChunks.push(e.data); };
+    mediaRecorder.onstop = () => {
+      stream.getTracks().forEach(t => t.stop());
+      const blob = new Blob(recordedChunks, { type:'audio/webm' });
+      const url = URL.createObjectURL(blob);
+      recPlayer.src = url;
+      recLink.href = url;
+      recLink.download = `swara-${langSelect.value}-${Date.now()}.webm`;
+      recDownload.style.display = 'flex';
+      recStatus.textContent = 'Rekaman siap diunduh.';
+      recordBtn.disabled = false;
+    };
+    mediaRecorder.start();
+    recordBtn.disabled = true;
+    recStatus.textContent = 'Merekam sambil mengucapkan…';
+    startSpeaking();
+
+    // Poll for speech completion to stop the recorder shortly after.
+    const checkDone = setInterval(() => {
+      if(!window.speechSynthesis.speaking && chunkIndex >= chunks.length){
+        clearInterval(checkDone);
+        setTimeout(() => {
+          if(mediaRecorder.state === 'recording') mediaRecorder.stop();
+        }, 400);
+      }
+    }, 300);
+  } catch(err){
+    recStatus.textContent = 'Izin dibatalkan atau gagal memulai rekaman.';
+    console.warn(err);
+  }
+});
+</script>
+</body>
+</html>
